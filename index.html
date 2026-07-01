@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เงินกำลังหมุน — Where Is Money Rotating Right Now? (Mid-2026)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== VIEWPORT BASE (mandatory fixed 16:9 stage) ===== */
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000}
+.deck-viewport{position:fixed;inset:0;overflow:hidden;background:#000}
+.deck-stage{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:#04040A}
+.slide{position:absolute;inset:0;width:1920px;height:1080px;overflow:hidden;display:block;visibility:hidden;opacity:0;pointer-events:none;background:#04040A}
+.slide.active,.slide.visible{visibility:visible;opacity:1;pointer-events:auto;z-index:1}
+img,video,canvas,svg{max-width:100%;max-height:100%}
+.deck-controls{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000}
+@media print{
+  html,body{width:1920px;height:auto;overflow:visible;background:#fff}
+  .deck-viewport{position:static;overflow:visible;background:#fff}
+  .deck-stage{position:static;width:auto;height:auto;transform:none!important;background:none}
+  .slide{position:relative;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;width:1920px;height:1080px;break-after:page;page-break-after:always}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  .deck-controls{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.2s!important}}
+
+/* ===== THEME TOKENS ===== */
+:root{
+  --dark:#04040A; --s1:#0A0A14; --s2:#0F0F1E; --s3:#13131F;
+  --gold:#C9A84C; --gold-dim:rgba(201,168,76,.12); --gold-mid:rgba(201,168,76,.35);
+  --amber:#E8A31A; --grn:#3DD68C; --red:#E05C5C;
+  --fg:#D0D0E0; --fgm:#50507A; --fg-dim:#1E1E2E; --bdr:rgba(201,168,76,.18);
+  --f-head:'Cormorant Garamond','IBM Plex Sans Thai',serif;
+  --f-body:'IBM Plex Sans Thai',sans-serif;
+  --f-mono:'IBM Plex Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+
+/* ===== SLIDE CHROME (grid, scanlines, status bar, footer) ===== */
+.term{background:var(--dark);color:var(--fg);font-family:var(--f-body)}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(201,168,76,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(201,168,76,.035) 1px,transparent 1px);background-size:64px 64px}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,.06) 3px,rgba(0,0,0,.06) 4px);pointer-events:none}
+
+.status-bar{position:absolute;top:0;left:0;right:0;height:96px;display:flex;align-items:center;justify-content:space-between;padding:0 96px;border-bottom:1px solid var(--fg-dim)}
+.status-l{font-family:var(--f-mono);font-size:15px;letter-spacing:.2em;color:var(--fgm);text-transform:uppercase}
+.status-l span{color:var(--gold)}
+.status-r{font-family:var(--f-mono);font-size:15px;letter-spacing:.14em;color:var(--fgm)}
+
+.footer-bar{position:absolute;bottom:0;left:0;right:0;height:80px;display:flex;align-items:center;justify-content:space-between;padding:0 96px;border-top:1px solid var(--fg-dim)}
+.wm{font-family:var(--f-head);font-size:22px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.pagenum{font-family:var(--f-mono);font-size:14px;color:var(--fgm);letter-spacing:.12em}
+
+.content{position:absolute;top:96px;bottom:80px;left:0;right:0;padding:64px 96px}
+
+/* ===== REVEAL ANIMATION ===== */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.16,1,.3,1),transform .7s cubic-bezier(.16,1,.3,1)}
+.slide.active .reveal{opacity:1;transform:translateY(0)}
+.slide.active .reveal:nth-child(1){transition-delay:.05s}
+.slide.active .reveal:nth-child(2){transition-delay:.12s}
+.slide.active .reveal:nth-child(3){transition-delay:.19s}
+.slide.active .reveal:nth-child(4){transition-delay:.26s}
+.slide.active .reveal:nth-child(5){transition-delay:.33s}
+.slide.active .reveal:nth-child(6){transition-delay:.4s}
+.slide.active .reveal:nth-child(7){transition-delay:.47s}
+
+/* ===== TYPE SCALE (one modular ratio, reused across deck) ===== */
+.t-micro{font-family:var(--f-mono);font-size:20px;letter-spacing:.2em;text-transform:uppercase}
+.t-cap{font-family:var(--f-mono);font-size:20px;letter-spacing:.08em}
+.t-body{font-family:var(--f-body);font-weight:300;font-size:27px;line-height:1.55}
+.t-data{font-family:var(--f-mono);font-size:36px;font-weight:500}
+.t-card{font-family:var(--f-head);font-size:44px;font-weight:600;line-height:1.15}
+.t-h2{font-family:var(--f-head);font-size:64px;font-weight:600;line-height:1.1}
+.t-hero{font-family:var(--f-head);font-size:128px;font-weight:600;line-height:.98}
+
+/* ===== SPLIT LAYOUT (left headline / right data terminal) ===== */
+.split{position:absolute;inset:0}
+.split-left{position:absolute;left:0;top:0;width:860px;height:1080px;display:flex;flex-direction:column;justify-content:center;padding:0 96px}
+.vdiv{position:absolute;left:860px;top:0;bottom:0;width:1px;background:var(--bdr)}
+.split-right{position:absolute;left:861px;top:96px;right:0;bottom:80px;padding:56px 72px;overflow:hidden}
+
+.headline{font-family:var(--f-head);font-weight:600;line-height:1.06;color:var(--fg)}
+.headline em{font-style:italic;color:var(--gold)}
+.h-rule{width:56px;height:2px;background:var(--gold);margin:36px 0 28px}
+.h-sub{font-family:var(--f-body);font-weight:300;font-size:26px;color:var(--fgm);line-height:1.6}
+
+/* ===== DATA COMPONENTS ===== */
+.sec-label{font-family:var(--f-mono);font-size:14px;letter-spacing:.22em;color:var(--gold);text-transform:uppercase;margin:28px 0 10px;opacity:.85}
+.sec-label:first-child{margin-top:0}
+.row{display:flex;justify-content:space-between;align-items:baseline;padding:13px 0;border-bottom:1px solid rgba(30,30,46,.9)}
+.row .lbl{font-family:var(--f-mono);font-size:17px;letter-spacing:.05em;color:var(--fgm);text-transform:uppercase;max-width:340px}
+.row .val{font-family:var(--f-mono);font-size:25px;font-weight:500;text-align:right}
+.row .chg{display:block;font-size:14px;font-weight:300;color:var(--fgm);margin-top:4px}
+.val.g{color:var(--gold)} .val.u{color:var(--grn)} .val.d{color:var(--red)} .val.a{color:var(--amber)}
+
+.tag{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:15px;letter-spacing:.1em;padding:8px 16px;border:1px solid;text-transform:uppercase}
+.tag.u{color:var(--grn);border-color:rgba(61,214,140,.4);background:rgba(61,214,140,.06)}
+.tag.a{color:var(--amber);border-color:rgba(232,163,26,.4);background:rgba(232,163,26,.06)}
+.tag.d{color:var(--red);border-color:rgba(224,92,92,.4);background:rgba(224,92,92,.06)}
+.tag.g{color:var(--gold);border-color:rgba(201,168,76,.4);background:rgba(201,168,76,.06)}
+
+.callout{background:var(--s2);border:1px solid var(--bdr);border-left:3px solid var(--gold);padding:22px 28px;margin-top:24px}
+.callout .cl-lbl{font-family:var(--f-mono);font-size:13px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase;margin-bottom:10px}
+.callout p{font-family:var(--f-body);font-weight:300;font-size:22px;color:var(--fg);line-height:1.5}
+
+/* ===== CHART BARS (data-ink, no 3D/gradients) ===== */
+.chart{margin-top:8px}
+.bar-row{display:flex;align-items:center;gap:20px;margin-bottom:20px}
+.bar-lbl{font-family:var(--f-mono);font-size:16px;color:var(--fgm);width:180px;flex-shrink:0;text-transform:uppercase;letter-spacing:.04em}
+.bar-track{flex:1;height:28px;background:var(--fg-dim);position:relative}
+.bar-fill{height:100%;background:var(--gold)}
+.bar-fill.grn{background:var(--grn)}
+.bar-fill.red{background:var(--red)}
+.bar-val{font-family:var(--f-mono);font-size:20px;color:var(--fg);width:90px;text-align:right;flex-shrink:0}
+
+/* ===== TICKER (bookend slides only) ===== */
+.ticker{position:absolute;bottom:0;left:0;right:0;height:80px;background:var(--gold-dim);border-top:1px solid var(--bdr);display:flex;align-items:center;overflow:hidden}
+.tick-inner{display:flex;animation:tick 34s linear infinite;white-space:nowrap}
+.tick-item{font-family:var(--f-mono);font-size:16px;letter-spacing:.14em;color:var(--gold);padding:0 52px}
+.tick-item span{color:var(--fgm)}
+@keyframes tick{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ===== NAV CONTROLS (outside stage) ===== */
+.deck-controls{display:flex;gap:16px;align-items:center;font-family:var(--f-mono);color:#7A7A90;font-size:13px;letter-spacing:.1em;background:#04040A;border:1px solid rgba(201,168,76,.25);border-radius:4px;padding:8px 16px;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+.nav-btn{width:36px;height:36px;border:1px solid rgba(201,168,76,.3);background:rgba(201,168,76,.08);color:#C9A84C;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:2px}
+.nav-btn:hover{background:rgba(201,168,76,.15)}
+.progress{color:#C9A84C}
+
+/* ===== EDIT MODE ===== */
+.edit-hotzone{position:fixed;top:0;left:0;width:80px;height:80px;z-index:10000;cursor:pointer}
+.edit-toggle{position:fixed;top:16px;left:16px;z-index:10001;opacity:0;pointer-events:none;transition:opacity .3s ease;width:40px;height:40px;border-radius:50%;background:rgba(201,168,76,.9);border:none;font-size:18px;cursor:pointer}
+.edit-toggle.show,.edit-toggle.active{opacity:1;pointer-events:auto}
+body.edit-mode .editable{outline:1px dashed rgba(201,168,76,.5);cursor:text}
+body.edit-mode .editable:hover{outline:1px dashed var(--gold)}
+body.edit-mode .editable:focus{outline:2px solid var(--gold)}
+.save-toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--gold);color:#04040A;font-family:var(--f-mono);font-size:13px;padding:10px 20px;border-radius:2px;opacity:0;transition:all .3s ease;z-index:10002;pointer-events:none}
+.save-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== SECTION-SPECIFIC ===== */
+/* Slide 4: quadrant grid */
+.quad-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;width:1400px;height:640px;background:var(--fg-dim)}
+.quad{background:var(--s1);padding:36px 40px;position:relative}
+.quad.active-q{background:var(--s2);border:1px solid var(--gold)}
+.quad .q-num{font-family:var(--f-mono);font-size:14px;color:var(--fgm);letter-spacing:.12em}
+.quad .q-title{font-family:var(--f-head);font-size:30px;font-weight:600;color:var(--fg);margin:12px 0 14px}
+.quad.active-q .q-title{color:var(--gold)}
+.quad .q-assets{font-family:var(--f-mono);font-size:16px;color:var(--fgm);line-height:1.6}
+.quad.active-q .q-assets{color:var(--fg)}
+.quad .q-badge{position:absolute;top:32px;right:36px;font-family:var(--f-mono);font-size:12px;color:var(--gold);letter-spacing:.14em;border:1px solid var(--gold);padding:4px 10px}
+
+/* Slide 13: map hierarchy */
+.geo-tier{display:flex;align-items:center;gap:32px;padding:24px 0;border-bottom:1px solid var(--fg-dim)}
+.geo-rank{font-family:var(--f-mono);font-size:44px;color:var(--gold);width:80px}
+.geo-name{font-family:var(--f-head);font-size:36px;font-weight:600;width:420px}
+.geo-desc{font-family:var(--f-body);font-weight:300;font-size:22px;color:var(--fgm);flex:1}
+
+/* Slide 21: kill condition cards */
+.kc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:var(--fg-dim)}
+.kc-card{background:var(--s1);padding:28px 30px;position:relative;transition:background .25s}
+.kc-card:hover{background:var(--s2)}
+.kc-id{font-family:var(--f-mono);font-size:14px;color:var(--gold);letter-spacing:.14em;margin-bottom:14px}
+.kc-trig{font-family:var(--f-body);font-weight:400;font-size:19px;color:var(--fg);line-height:1.45;margin-bottom:12px}
+.kc-effect{font-family:var(--f-mono);font-size:13px;color:var(--fgm);letter-spacing:.04em;line-height:1.5}
+
+/* Slide 23: closing gate table */
+.gate-row{display:flex;justify-content:space-between;align-items:center;padding:20px 0;border-bottom:1px solid var(--fg-dim)}
+.gate-name{font-family:var(--f-mono);font-size:19px;color:var(--fg);letter-spacing:.05em}
+</style>
+</head>
+<body>
+
+<div class="edit-hotzone" id="editHotzone"></div>
+<button class="edit-toggle" id="editToggle" title="Edit mode (E)">✏️</button>
+<div class="save-toast" id="saveToast">Saved snapshot downloaded</div>
+
+<div class="deck-viewport"><div class="deck-stage" id="stage">
+
+<!-- ============ SLIDE 1 — COVER ============ -->
+<section class="slide active term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--fgm)">CAPITAL FLOWS MONITOR · <span style="color:var(--gold)">30.06.2026</span></div>
+    <h1 class="t-hero headline reveal editable" style="margin-top:56px">เงิน<br>กำลัง<em>หมุน</em></h1>
+    <div class="h-rule reveal"></div>
+    <p class="h-sub reveal editable">3 ธีมที่กองทุนใหญ่กำลังเคลื่อนทุน<br>ณ กลางปี 2569</p>
+  </div>
+  <div class="split-right" style="top:0;padding-top:96px">
+    <div class="sec-label reveal">Where Is Money Rotating Right Now?</div>
+    <div class="t-card reveal editable" style="font-size:38px;color:var(--fg);margin-bottom:8px">Macro Research Briefing<br><em style="color:var(--gold);font-style:italic">Mid-2026 Sector Rotation</em></div>
+    <div class="row reveal" style="margin-top:32px"><span class="lbl">Regime Signal</span><span class="val a" data-count="0">Q1 → Q3<span class="chg">Stagflationary tilt</span></span></div>
+    <div class="row reveal"><span class="lbl">Fed Funds</span><span class="val g">3.50–3.75%<span class="chg">Warsh era · hold</span></span></div>
+    <div class="row reveal"><span class="lbl">Hyperscaler Capex</span><span class="val g">$700B+<span class="chg">&gt;60% YoY</span></span></div>
+    <div class="row reveal"><span class="lbl">Confidence</span><span class="val" style="color:var(--fg)">Medium<span class="chg">Fact + bear-case audited</span></span></div>
+  </div>
+  <div class="ticker">
+    <div class="tick-inner">
+      <span class="tick-item">HALO GRID LEG <span>Utilities + Industrials — Durable</span></span>
+      <span class="tick-item">BONDS BACK <span>First Real Yield Since 2021</span></span>
+      <span class="tick-item">EM AI CHAIN <span>Korea +100% · Taiwan +55% Local</span></span>
+      <span class="tick-item">FED WARSH ERA <span>3.50–3.75% · Core PCE 3.3%</span></span>
+      <span class="tick-item">WTI WATCH <span>$70 · Iran Deal · KC2 Zone</span></span>
+      <span class="tick-item">HALO GRID LEG <span>Utilities + Industrials — Durable</span></span>
+      <span class="tick-item">BONDS BACK <span>First Real Yield Since 2021</span></span>
+      <span class="tick-item">EM AI CHAIN <span>Korea +100% · Taiwan +55% Local</span></span>
+      <span class="tick-item">FED WARSH ERA <span>3.50–3.75% · Core PCE 3.3%</span></span>
+      <span class="tick-item">WTI WATCH <span>$70 · Iran Deal · KC2 Zone</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 2 — RESEARCH QUESTION ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>FRAMING</span></div><div class="status-r">30.06.2026 · 02/23</div></div>
+  <div class="split-left" style="width:1000px">
+    <div class="t-micro reveal" style="color:var(--gold)">Research Question</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:32px">คำถามที่ต้อง<br>ตอบให้ได้ก่อน<br><em>ลงทุนตาม flow</em></h2>
+    <p class="t-body reveal editable" style="margin-top:32px;max-width:760px;color:var(--fg)">Which sectors, asset classes, and geographies are seeing the strongest capital inflows in mid-2026 — and is the rotation <em style="color:var(--gold);font-style:italic">durable structural reallocation</em>, or <em style="color:var(--gold);font-style:italic">tactical positioning</em> already at risk of reversing?</p>
+  </div>
+  <div class="vdiv" style="left:1080px"></div>
+  <div style="position:absolute;left:1120px;top:96px;right:96px;bottom:80px;padding:56px 0">
+    <div class="sec-label reveal">Sub-questions clustered</div>
+    <div class="row reveal"><span class="lbl">Sectors & Flows</span><span class="val" style="color:var(--fg);font-size:19px;font-family:var(--f-body);font-weight:300;text-align:right;max-width:480px">Which US equity sectors had the largest net inflows in Q2 2026?</span></div>
+    <div class="row reveal"><span class="lbl">Macro Regime</span><span class="val" style="color:var(--fg);font-size:19px;font-family:var(--f-body);font-weight:300;text-align:right;max-width:480px">Fed rates, inflation trend, USD direction — how is it shaping allocation?</span></div>
+    <div class="row reveal"><span class="lbl">AI vs Value</span><span class="val" style="color:var(--fg);font-size:19px;font-family:var(--f-body);font-weight:300;text-align:right;max-width:480px">Is AI still attracting fresh capital, or rotating toward value/defensives?</span></div>
+    <div class="row reveal"><span class="lbl">Bonds vs Equity</span><span class="val" style="color:var(--fg);font-size:19px;font-family:var(--f-body);font-weight:300;text-align:right;max-width:480px">Fixed-income flows relative to equity — what does risk appetite say?</span></div>
+    <div class="row reveal"><span class="lbl">Geography</span><span class="val" style="color:var(--fg);font-size:19px;font-family:var(--f-body);font-weight:300;text-align:right;max-width:480px">Which non-US markets are attracting increased allocation?</span></div>
+    <div class="callout reveal" style="margin-top:28px"><div class="cl-lbl">Why It Matters</div><p>Understanding flow direction helps position ahead of the next dominant theme — instead of chasing one that's already priced in.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">02 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 3 — MACRO BACKDROP: THE WARSH FED ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>MACRO BACKDROP</span></div><div class="status-r">30.06.2026 · 03/23</div></div>
+  <div class="split-left" style="top:96px;height:904px;justify-content:center">
+    <div class="t-micro reveal" style="color:var(--gold)">Macro Backdrop</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ยุคใหม่<br>ของ<em>เฟด</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Kevin Warsh's first meeting as Fed Chair. JPMorgan and Principal both frame it as a policy-regime inflection, not a routine hold.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">FOMC — June 17, 2026</div>
+    <div class="row reveal"><span class="lbl">Fed Funds Rate</span><span class="val g">3.50–3.75%<span class="chg">Unanimous hold</span></span></div>
+    <div class="row reveal"><span class="lbl">Hike-Biased Members</span><span class="val a">9 / 18<span class="chg">Project ≥1 more hike</span></span></div>
+    <div class="row reveal"><span class="lbl">Median Dot</span><span class="val">3.75%<span class="chg">SEP, June 17</span></span></div>
+    <div class="row reveal"><span class="lbl">Core PCE 2026</span><span class="val a">3.3%<span class="chg">2% target not until 2028</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Framing Language</div><p>FOMC statement carries explicit "supply shock" language — UBS reads this as elevated USD-squeeze risk under the new Warsh-era reaction function.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">03 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 4 — FOUR QUADRANT REGIME MODEL ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>REGIME FRAMEWORK</span></div><div class="status-r">30.06.2026 · 04/23</div></div>
+  <div class="content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:0">
+    <div class="reveal" style="text-align:center;margin-bottom:36px">
+      <div class="t-micro" style="color:var(--gold)">Macro Regime Rotation Model</div>
+      <h2 class="t-h2 headline editable" style="margin-top:16px">โมเดล 4 ควอดรันต์ — <em>สัญญาณตอนนี้คือ Q1 → Q3</em></h2>
+    </div>
+    <div class="quad-grid reveal">
+      <div class="quad"><div class="q-num">Q1</div><div class="q-title">High Growth<br>Low Inflation</div><div class="q-assets">Tech / Growth<br>International</div></div>
+      <div class="quad active-q"><div class="q-badge">CURRENT</div><div class="q-num">Q2</div><div class="q-title">High Growth<br>High Inflation</div><div class="q-assets">Energy · Materials<br>Commodities</div></div>
+      <div class="quad active-q"><div class="q-badge">SIGNAL</div><div class="q-num">Q3</div><div class="q-title">Low Growth<br>High Inflation (Stagflation)</div><div class="q-assets">Real Assets · TIPS<br>Short Duration</div></div>
+      <div class="quad"><div class="q-num">Q4</div><div class="q-title">Low Growth<br>Low Inflation</div><div class="q-assets">Long Duration Bonds<br>Defensives · Gold</div></div>
+    </div>
+    <p class="t-body reveal editable" style="margin-top:32px;max-width:1300px;text-align:center;color:var(--fgm)">Not a pure stagflation call — the equity bull market is intact (S&amp;P 500 EPS ~+27% YoY) — but flows are tilting out of Q1 into Q2/Q3. If Core PCE breaks below 2.5%, the entire framework flips to Q4 (see Kill Condition 5).</p>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">04 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 5 — HALO OVERVIEW ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>THE HALO TRADE</span></div><div class="status-r">30.06.2026 · 05/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Section 1 — HALO</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">การหมุน<br>ที่ชัดเจน<br><em>ที่สุด</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Heavy Assets, Low Obsolescence — Energy, Utilities, Materials, Industrials. Physical assets resistant to AI disruption, and an inflation hedge.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Unanimous Institutional Consensus</div>
+    <div class="row reveal"><span class="lbl">Sources Citing HALO</span><span class="val g">4 / 4<span class="chg">Gallagher, EFG, Fidelity, Vanguard</span></span></div>
+    <div class="row reveal"><span class="lbl">Materials EPS Growth</span><span class="val g">38.6%<span class="chg">3rd highest sector, 2026 consensus</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Crowding Flag — Atom</div><p>"A unanimous capex-supercycle consensus is a base-rate warning sign." HALO is unanimous across every loaded source — that itself is a crowding signal. Position sizing should reflect that consensus rotations tend to front-run the event and overshoot.</p></div>
+    <p class="t-body reveal editable" style="margin-top:20px;font-size:22px;color:var(--fgm)">The next 3 slides split HALO by sub-component — because as of June 30, 2026, the components no longer move together.</p>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">05 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 6 — HALO: UTILITIES + INDUSTRIALS ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>HALO SPLIT 1 / 3</span></div><div class="status-r">30.06.2026 · 06/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--grn)">Utilities + Industrials</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ขาที่<br><em>ยืนได้จริง</em></h2>
+    <div class="tag u reveal" style="margin-top:28px">Durable — Structural</div>
+    <p class="h-sub reveal editable" style="margin-top:28px">The grid/power-demand leg does not depend on the Hormuz Strait or the oil price. AI data-center build-out is creating structural electricity demand.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Grid Bottleneck Data</div>
+    <div class="row reveal"><span class="lbl">US DC Capacity Delayed</span><span class="val a">~50%<span class="chg">Sightline Climate 2026 Outlook</span></span></div>
+    <div class="row reveal"><span class="lbl">Cause</span><span class="val" style="color:var(--fg);font-size:20px">Grid constraints<span class="chg">+ equipment shortages, community opposition</span></span></div>
+    <div class="row reveal"><span class="lbl">Dependency on Oil Price</span><span class="val u">None<span class="chg">Independent of Hormuz outcome</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Why This Holds</div><p>Grid bottlenecks create durable demand for energy generation and transmission capacity — structural, not tied to a geopolitical shock that could resolve or reverse.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">06 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 7 — HALO: ENERGY ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>HALO SPLIT 2 / 3</span></div><div class="status-r">30.06.2026 · 07/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--amber)">Energy</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ขาที่<br>กำลัง<em>คลาย</em></h2>
+    <div class="tag a reveal" style="margin-top:28px">Conditional — Weakening</div>
+    <p class="h-sub reveal editable" style="margin-top:28px">The Hormuz-Shock oil-price leg is already partially broken. Entry now requires believing the peace deal fails, or a structural shortage thesis unrelated to Hormuz.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">WTI Crude — 2026</div>
+    <div class="chart reveal">
+      <div class="bar-row"><span class="bar-lbl">Peak (Hormuz)</span><div class="bar-track"><div class="bar-fill red" style="width:100%"></div></div><span class="bar-val">$100+</span></div>
+      <div class="bar-row"><span class="bar-lbl">30 Jun 2026</span><div class="bar-track"><div class="bar-fill" style="width:70%"></div></div><span class="bar-val">~$70</span></div>
+      <div class="bar-row"><span class="bar-lbl">KC2 Threshold</span><div class="bar-track"><div class="bar-fill" style="width:70%;background:var(--amber)"></div></div><span class="bar-val">$70</span></div>
+    </div>
+    <div class="callout reveal"><div class="cl-lbl">Trigger — Kill Condition 2</div><p>US–Iran interim peace deal resumed shipping through Hormuz. If WTI monthly average closes below $70 for 2 consecutive months, the energy arm of HALO fully unwinds.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">07 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 8 — HALO: MATERIALS ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>HALO SPLIT 3 / 3</span></div><div class="status-r">30.06.2026 · 08/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--grn)">Materials</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ทองแดง<br>และ<em>แร่หายาก</em></h2>
+    <div class="tag u reveal" style="margin-top:28px">Structural — Supported</div>
+    <p class="h-sub reveal editable" style="margin-top:28px">Copper and critical minerals remain supported by grid investment and US state-capitalism policy — independent of the oil-price leg.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Materials Sector Data</div>
+    <div class="row reveal"><span class="lbl">2026 EPS Growth Consensus</span><span class="val g">38.6%<span class="chg">Gallagher — 3rd highest sector</span></span></div>
+    <div class="row reveal"><span class="lbl">Copper Thesis</span><span class="val u">Bullish<span class="chg">Fidelity — grid investment + supply tightness</span></span></div>
+    <div class="row reveal"><span class="lbl">Critical Minerals</span><span class="val u">Supported<span class="chg">US state-capitalism investment</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Crowding Reminder</div><p>All of HALO — including Materials — carries the same crowding flag as Slide 5. Positions taken now are after the consensus already formed.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">08 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 9 — AI/TECH: STILL DOMINANT ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>AI / TECH ROTATION</span></div><div class="status-r">30.06.2026 · 09/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Section 2 — AI / Tech</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ยังคือ<br>ธีมหลัก<br><em>แต่เข้มขึ้น</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">AI/tech remains the dominant secular driver — but the market has stopped reflexively rewarding capex announcements alone.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">2026 AI Capex Cycle</div>
+    <div class="row reveal"><span class="lbl">Combined Hyperscaler Capex</span><span class="val g">$700B+<span class="chg">&gt;60% growth YoY</span></span></div>
+    <div class="row reveal"><span class="lbl">Nasdaq (Apr–May)</span><span class="val u">+25%<span class="chg">Nasdaq-100 recovery from Mar trough</span></span></div>
+    <div class="row reveal"><span class="lbl">IT Sector YTD (Jun 11)</span><span class="val u">+17%<span class="chg">Argent Financial Group</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Flow Divergence Flag</div><p>Record retail inflows into AI/tech are occurring simultaneously with institutional caution. Retail and institutional are moving in opposite directions — a divergence that historically resolves by following institutions.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">09 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 10 — AI/TECH: RECEIPTS OVER CAPEX ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>AI / TECH ROTATION</span></div><div class="status-r">30.06.2026 · 10/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">The Discriminating Shift</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ตลาด<br>ต้องการ<br><em>ใบเสร็จ</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Same capex story, opposite market reaction — the market now demands revenue evidence, not just capex announcements.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Q1 2026 Reaction — Same Story, Different Signal</div>
+    <div class="chart reveal">
+      <div class="bar-row"><span class="bar-lbl">Meta (Q1 results)</span><div class="bar-track"><div class="bar-fill red" style="width:32%"></div></div><span class="bar-val" style="color:var(--red)">−8%</span></div>
+      <div class="bar-row"><span class="bar-lbl">Alphabet (Q1 results)</span><div class="bar-track"><div class="bar-fill grn" style="width:40%"></div></div><span class="bar-val" style="color:var(--grn)">+10%</span></div>
+    </div>
+    <div class="callout reveal"><div class="cl-lbl">Reading</div><p>Companies showing revenue receipts from AI deployment are rewarded; those showing capex without revenue clarity are punished — even on the same underlying capex narrative.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">10 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 11 — AI/TECH: ROTATION WITHIN ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>AI / TECH ROTATION</span></div><div class="status-r">30.06.2026 · 11/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Within the AI Trade</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">จาก<br>ฮาร์ดแวร์<br><em>สู่ซอฟต์แวร์</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">The hyperscaler spending cycle created the capex wave. The next phase is: who monetizes the compute.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">The Rotation Path</div>
+    <div class="row reveal"><span class="lbl">From</span><span class="val" style="color:var(--fg)">Hardware / Infrastructure</span></div>
+    <div class="row reveal"><span class="lbl">To</span><span class="val g">Software & Agentic AI Platforms</span></div>
+    <div class="callout reveal"><div class="cl-lbl">Atom — Applied</div><p>"Rentable cloud capacity lowers AI capex risk but does not replace FCF conversion." Azure / AWS / GCP have a rentable-capacity floor that pure-AI capex plays with no fallback do not.</p></div>
+    <p class="t-body reveal editable" style="margin-top:20px;font-size:22px;color:var(--fgm)">Agentic AI is named across multiple institutional sources as the next leg — this is a within-theme rotation, not an exit from AI.</p>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">11 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 12 — BONDS ARE BACK ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>FIXED INCOME</span></div><div class="status-r">30.06.2026 · 12/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Section 3 — Bonds</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">พันธบัตร<br><em>กลับมา</em><br>แล้วจริงๆ</h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">First positive real yields since 2021. Vanguard puts fixed income above equities as its #1 risk-return call — a regime inflection, not a tactical tilt.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Vanguard 2026 — 10-Year Risk-Return Rank</div>
+    <div class="row reveal"><span class="lbl">#1</span><span class="val g">High-Quality Fixed Income</span></div>
+    <div class="row reveal"><span class="lbl">#2</span><span class="val" style="color:var(--fg)">US Value Equities</span></div>
+    <div class="row reveal"><span class="lbl">#3</span><span class="val" style="color:var(--fg)">Non-US Developed Markets</span></div>
+    <div class="sec-label reveal">Positioning</div>
+    <div class="row reveal"><span class="lbl">Duration Call</span><span class="val a">Short-to-Medium<span class="chg">9/18 FOMC still hike-biased, median dot 3.75%</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Why Not Long Duration</div><p>Going long duration before the Fed is done is a rate-risk trap. Short-to-medium harvests the real yield without the duration bet.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">12 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 13 — INTERNATIONAL ROTATION MAP ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>INTERNATIONAL ROTATION</span></div><div class="status-r">30.06.2026 · 13/23</div></div>
+  <div class="content" style="padding-top:56px">
+    <div class="reveal">
+      <div class="t-micro" style="color:var(--gold)">Section 4 — Geography</div>
+      <h2 class="t-h2 headline editable" style="margin-top:16px">ลำดับการหมุน<br>ระหว่าง<em>ประเทศ</em></h2>
+    </div>
+    <div style="margin-top:48px;max-width:1500px">
+      <div class="geo-tier reveal"><span class="geo-rank">1</span><span class="geo-name editable">Emerging Markets</span><span class="geo-desc editable">AI/memory supply chain trade at non-US multiples — Taiwan &amp; Korea leading, MSCI EM +27% YTD.</span></div>
+      <div class="geo-tier reveal"><span class="geo-rank">2</span><span class="geo-name editable">Developed ex-US</span><span class="geo-desc editable">Japan — BoJ normalization + governance reform + capital repatriation into mid-caps.</span></div>
+      <div class="geo-tier reveal"><span class="geo-rank">3</span><span class="geo-name editable">Europe</span><span class="geo-desc editable">Defense spending surge is the primary driver; broader index lacks AI-exposed names.</span></div>
+      <div class="geo-tier reveal"><span class="geo-rank">4</span><span class="geo-name editable">India</span><span class="geo-desc editable">Value diversifier — domestic-demand-driven, named by 50% of institutions as future #1 EM.</span></div>
+      <div class="geo-tier reveal" style="border-bottom:none"><span class="geo-rank" style="color:var(--fgm)">—</span><span class="geo-name editable" style="color:var(--fgm)">China</span><span class="geo-desc editable">Explicitly thin coverage — a documented gap, not a confirmed avoid.</span></div>
+    </div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">13 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 14 — EM DEEP DIVE: TAIWAN & KOREA ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>EM DEEP DIVE</span></div><div class="status-r">30.06.2026 · 14/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Taiwan & South Korea</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">AI Supply Chain<br><em>ที่ราคาถูกกว่า</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">This is not a traditional EM macro bet — it's the AI capex cycle (TSMC, Samsung, SK Hynix, HBM) priced at a fraction of the US multiple.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Local Index vs. USD ETF — YTD 2026</div>
+    <div class="chart reveal">
+      <div class="bar-row"><span class="bar-lbl">KOSPI (local)</span><div class="bar-track"><div class="bar-fill grn" style="width:100%"></div></div><span class="bar-val" style="color:var(--grn)">+100%</span></div>
+      <div class="bar-row"><span class="bar-lbl">EWY (USD ETF)</span><div class="bar-track"><div class="bar-fill" style="width:37%"></div></div><span class="bar-val">+37%</span></div>
+      <div class="bar-row"><span class="bar-lbl">TAIEX (local)</span><div class="bar-track"><div class="bar-fill grn" style="width:55%"></div></div><span class="bar-val" style="color:var(--grn)">+55%</span></div>
+      <div class="bar-row"><span class="bar-lbl">EWT (USD ETF)</span><div class="bar-track"><div class="bar-fill" style="width:13%"></div></div><span class="bar-val">+13%</span></div>
+    </div>
+    <div class="callout reveal"><div class="cl-lbl">The Caveat Is the Point</div><p>Currency exposure narrows the apparent multiple gap materially. A US-based investor in EWT gets ~13%, not +55%.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">14 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 15 — JAPAN ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>DEVELOPED EX-US</span></div><div class="status-r">30.06.2026 · 15/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Japan</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ทุนไหลกลับ<br><em>ญี่ปุ่น</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">BoJ normalization, corporate governance reform, and domestic-investor repatriation are converging on mid-cap Japanese equities specifically.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Drivers</div>
+    <div class="row reveal"><span class="lbl">BoJ Policy Path</span><span class="val" style="color:var(--fg)">Normalization<span class="chg">Fidelity + EFG corroborate</span></span></div>
+    <div class="row reveal"><span class="lbl">Corporate Reform</span><span class="val u">Underway<span class="chg">Governance-driven repricing</span></span></div>
+    <div class="row reveal"><span class="lbl">JGB Yields</span><span class="val a">Rising<span class="chg">Yen support mechanism</span></span></div>
+    <div class="row reveal"><span class="lbl">Target</span><span class="val g">Mid-Cap Equities<span class="chg">Domestic-demand names</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Risk</div><p>Yen volatility, and the pace at which the BoJ overtightens relative to what the market has priced in.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">15 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 16 — EUROPE: DEFENSE ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>EUROPE</span></div><div class="status-r">30.06.2026 · 16/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Europe</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">การป้องกัน<br>ประเทศ<br><em>คือแรงหลัก</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Defense spending is the primary rotation driver in Europe — but the broader index still lacks the AI-exposed names to match US/EM momentum.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Institutional Positioning</div>
+    <div class="row reveal"><span class="lbl">NA Institutions Bullish Defense</span><span class="val g">81%<span class="chg">Natixis Institutional Investor Survey</span></span></div>
+    <div class="row reveal"><span class="lbl">EU Institutions Bullish Defense</span><span class="val g">77%<span class="chg">Same survey — 515 institutions, $29.9T AUM</span></span></div>
+    <div class="row reveal"><span class="lbl">Secondary Driver</span><span class="val" style="color:var(--fg)">AccelerateEU<span class="chg">Clean-energy investment</span></span></div>
+    <div class="row reveal"><span class="lbl">MSCI Europe (May)</span><span class="val d">+2.6%<span class="chg">Headwind vs. US/EM momentum</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Read</div><p>Switzerland is named as the region's innovation leader — but Europe overall is a narrower, more selective trade than HALO or the EM AI chain.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">16 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 17 — INDIA & CHINA ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>INDIA & CHINA</span></div><div class="status-r">30.06.2026 · 17/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">The Other Two</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">อินเดีย<br>vs<br><em>จีน</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">One has an institutional case building. The other is a documented blind spot in the source set — not a confirmed avoid.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">India — Value Diversifier</div>
+    <div class="row reveal"><span class="lbl">Institutions Naming #1 Future EM</span><span class="val g">50%<span class="chg">Natixis survey</span></span></div>
+    <div class="row reveal"><span class="lbl">Driver</span><span class="val" style="color:var(--fg)">Domestic demand<span class="chg">Less geopolitically exposed than TW/KR</span></span></div>
+    <div class="sec-label reveal">China — Coverage Gap</div>
+    <div class="row reveal"><span class="lbl">Near-Term Catalyst</span><span class="val" style="color:var(--fgm)">None cited<span class="chg">Explicit in source set</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Open Question</div><p>Does China have a near-term catalyst the loaded sources missed? Thin coverage is a research gap, not evidence of a negative thesis.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">17 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 18 — COMMODITIES ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>COMMODITIES</span></div><div class="status-r">30.06.2026 · 18/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Section 5 — Commodities</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">พลังงาน<br>ทองแดง<br><em>ทองคำ</em></h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Three commodities, three different stories — one structural, one supply-driven, one tactically weak despite a strong strategic case.</p>
+  </div>
+  <div class="split-right">
+    <div class="row reveal"><span class="lbl">Energy</span><span class="val u">Grid Demand<span class="chg">Structural — ~50% of US DC capacity delayed</span></span></div>
+    <div class="row reveal"><span class="lbl">Copper</span><span class="val u">Bullish<span class="chg">Fidelity — grid investment + supply tightness</span></span></div>
+    <div class="row reveal"><span class="lbl">Gold — Price</span><span class="val d">8-Month Low<span class="chg">Hawkish Fed jitters, late June 2026</span></span></div>
+    <div class="row reveal"><span class="lbl">Gold Miners FCF Yield</span><span class="val g">Double-Digit<span class="chg">Value case exists despite weak momentum</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Why Gold Lags</div><p>Opportunity cost of holding gold is high when real bond yields are positive for the first time since 2021 — bonds are competing directly with gold's safe-haven case.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">18 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 19 — RECOMMENDATION: 3 DURABLE CALLS ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>RECOMMENDATION</span></div><div class="status-r">30.06.2026 · 19/23</div></div>
+  <div class="content" style="padding-top:56px">
+    <div class="reveal">
+      <div class="t-micro" style="color:var(--gold)">The Synthesis</div>
+      <h2 class="t-h2 headline editable" style="margin-top:16px">3 การเดิมพัน<br>ที่<em>ยืนได้จริง</em></h2>
+    </div>
+    <div class="kc-grid reveal" style="margin-top:48px">
+      <div class="kc-card"><div class="kc-id">CALL 01</div><div class="kc-trig editable">HALO — split treatment: Utilities + Industrials and Materials are structural; Energy is conditional on oil staying above $70.</div><div class="kc-effect">Treat the grid/power leg as durable reallocation; treat the oil leg as a trade requiring a specific view on Hormuz.</div></div>
+      <div class="kc-card"><div class="kc-id">CALL 02</div><div class="kc-trig editable">Bonds — the most asymmetric underpriced asset class. Vanguard ranks fixed income #1 while the market is still positioned equity-dominant.</div><div class="kc-effect">Short-to-medium duration execution — harvests the real yield without the rate-risk of long duration.</div></div>
+      <div class="kc-card"><div class="kc-id">CALL 03</div><div class="kc-trig editable">AI supply chain without the US multiple premium — Taiwan/Korea get the AI capex cycle at a fraction of US valuation.</div><div class="kc-effect">Multi-year legs if hyperscaler capex sustains and the HBM cycle continues accelerating.</div></div>
+    </div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">19 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 20 — WHAT TO AVOID ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>WHAT TO AVOID</span></div><div class="status-r">30.06.2026 · 20/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--red)">Anti-Thesis</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">สิ่งที่<br><em>ควรเลี่ยง</em></h2>
+    <div class="tag d reveal" style="margin-top:28px">Avoid</div>
+    <p class="h-sub reveal editable" style="margin-top:28px">Undifferentiated long AI/tech positions with no near-term monetization visibility.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">The Divergence Signal</div>
+    <div class="row reveal"><span class="lbl">Retail Flow Into AI/Tech</span><span class="val u">Record Inflows<span class="chg">Opposing direction to institutions</span></span></div>
+    <div class="row reveal"><span class="lbl">Institutional Positioning</span><span class="val d">Reducing<span class="chg">75% reducing or maintaining US equity — Natixis</span></span></div>
+    <div class="row reveal"><span class="lbl">Historical Resolution</span><span class="val a">Follows Institutions<span class="chg">Retail-institutional splits typically resolve this way</span></span></div>
+    <div class="callout reveal"><div class="cl-lbl">Read</div><p>The market is now distinguishing between capex announcements and revenue receipts — undifferentiated exposure sits on the wrong side of that distinction.</p></div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">20 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 21 — KILL CONDITIONS ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>KILL CONDITIONS</span></div><div class="status-r">30.06.2026 · 21/23</div></div>
+  <div class="content" style="padding-top:48px">
+    <div class="reveal">
+      <div class="t-micro" style="color:var(--gold)">Risk Monitor — 5 Mechanical Triggers</div>
+      <h2 class="t-h2 headline editable" style="margin-top:16px;font-size:52px">เงื่อนไข<em>ที่ทำให้ธีมนี้ตาย</em></h2>
+    </div>
+    <div class="kc-grid reveal" style="margin-top:36px">
+      <div class="kc-card"><div class="kc-id">KC1 — FED PIVOT</div><div class="kc-trig">Fed cuts to 3.25% or below within 12 months.</div><div class="kc-effect">Real-yield case for bonds shrinks; HALO loses inflation premium; AI/growth re-rates upward.</div></div>
+      <div class="kc-card"><div class="kc-id">KC2 — OIL BREAK</div><div class="kc-trig">WTI monthly average closes below $70 for 2 consecutive months.</div><div class="kc-effect">Energy arm of HALO fully unwinds — already partially triggered at current price.</div></div>
+      <div class="kc-card"><div class="kc-id">KC3 — AI ROUT</div><div class="kc-trig">2+ hyperscalers report AI capex growth &gt; AI revenue growth, explicitly disclosed, back-to-back quarters.</div><div class="kc-effect">Sentiment flips from "picks-and-shovels" to "bubble"; software/semis de-rate sharply.</div></div>
+      <div class="kc-card"><div class="kc-id">KC4 — INTL REVERSAL</div><div class="kc-trig">MSCI ACWI ex-US underperforms S&amp;P 500 by 15%+ over any rolling 6-month window.</div><div class="kc-effect">Signals institutional reverse-rotation back to US equities; unwinds geographic diversification thesis.</div></div>
+      <div class="kc-card"><div class="kc-id">KC5 — REGIME FLIP</div><div class="kc-trig">Core PCE decelerates below 2.5% for 2 consecutive months.</div><div class="kc-effect">Quadrant 3 → Quadrant 4. Entire allocation framework reverses: long duration outperforms, gold re-rates, HALO loses its premium.</div></div>
+      <div class="kc-card" style="display:flex;flex-direction:column;justify-content:center"><div class="kc-id" style="color:var(--fgm)">AUDIT STATUS</div><div class="kc-trig" style="color:var(--fg)">All 5 conditions revised after bear-case audit (Saber) — polarity failures fixed, non-fireable survey trigger replaced with a market-based proxy.</div></div>
+    </div>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">21 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 22 — OPTIONALITY / ASYMMETRIC UPSIDE ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="status-bar"><div class="status-l">CAPITAL FLOWS MONITOR · <span>OPTIONALITY</span></div><div class="status-r">30.06.2026 · 22/23</div></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Asymmetric Upside</div>
+    <h2 class="t-h2 headline reveal editable" style="margin-top:24px">ถ้าตลาด<br>ยัง<em>ไม่ price</em><br>เข้าไป</h2>
+    <p class="h-sub reveal editable" style="margin-top:32px">Two scenarios where the magnitude of the move could exceed what current positioning reflects.</p>
+  </div>
+  <div class="split-right">
+    <div class="sec-label reveal">Scenario 1 — Bonds Multi-Year Compound</div>
+    <p class="t-body reveal editable" style="color:var(--fg);font-size:22px">If inflation stays above 3% through 2027 and the Fed cannot cut, fixed income compounds at real yields while equity multiples compress. First real bond yield since 2021 — a decade-level mean reversion the market isn't pricing because the prior decade trained everyone that bonds are a drag.</p>
+    <div class="sec-label reveal" style="margin-top:32px">Scenario 2 — HBM Cycle Acceleration</div>
+    <p class="t-body reveal editable" style="color:var(--fg);font-size:22px">If HBM demand accelerates beyond current hyperscaler capex plans, the Samsung / SK Hynix / TSMC supply chain explodes upward from already-strong YTD numbers — AI upside without the US premium multiple.</p>
+  </div>
+  <div class="footer-bar"><span class="wm">FORM</span><span class="pagenum">22 / 23</span></div>
+</section>
+
+<!-- ============ SLIDE 23 — SOURCES & CONFIDENCE (CLOSING) ============ -->
+<section class="slide term">
+  <div class="grid-bg"></div><div class="scan"></div><div class="vdiv"></div>
+  <div class="split-left">
+    <div class="t-micro reveal" style="color:var(--gold)">Closing — Confidence Gate</div>
+    <h1 class="t-hero headline reveal editable" style="font-size:96px;margin-top:32px">จบการ<br><em>บรีฟ</em></h1>
+    <div class="h-rule reveal"></div>
+    <p class="h-sub reveal editable">Money Rotation & Capital Flows<br>Research Summary — reviewed 30.06.2026</p>
+  </div>
+  <div class="split-right" style="top:0;padding-top:96px">
+    <div class="sec-label reveal">Pipeline Audit Gates</div>
+    <div class="gate-row reveal"><span class="gate-name">Fact Audit — Prism</span><span class="tag u">Cleared</span></div>
+    <div class="gate-row reveal"><span class="gate-name">Bear-Case Audit — Saber</span><span class="tag u">Cleared</span></div>
+    <div class="gate-row reveal"><span class="gate-name">Quality Gate — Vector</span><span class="tag u">Pass · 6/6</span></div>
+    <div class="gate-row reveal"><span class="gate-name">Confidence Level</span><span class="tag a">Medium</span></div>
+    <div class="callout reveal"><div class="cl-lbl">Primary Sources</div><p>Federal Reserve FOMC Statement & SEP, June 17 2026. Secondary: EFG, Fidelity, Vanguard, Natixis, Gallagher, S&amp;P Global, JPMorgan, UBS, RBC, Argent.</p></div>
+    <p class="t-body reveal editable" style="margin-top:16px;font-size:19px;color:var(--fgm)">Limitations: no primary ETF-level flow data; several figures are single-source and labeled as such in the full Research Summary.</p>
+  </div>
+  <div class="ticker">
+    <div class="tick-inner">
+      <span class="tick-item">HALO GRID LEG <span>Utilities + Industrials — Durable</span></span>
+      <span class="tick-item">BONDS BACK <span>First Real Yield Since 2021</span></span>
+      <span class="tick-item">EM AI CHAIN <span>Korea +100% · Taiwan +55% Local</span></span>
+      <span class="tick-item">FED WARSH ERA <span>3.50–3.75% · Core PCE 3.3%</span></span>
+      <span class="tick-item">WTI WATCH <span>$70 · Iran Deal · KC2 Zone</span></span>
+      <span class="tick-item">HALO GRID LEG <span>Utilities + Industrials — Durable</span></span>
+      <span class="tick-item">BONDS BACK <span>First Real Yield Since 2021</span></span>
+      <span class="tick-item">EM AI CHAIN <span>Korea +100% · Taiwan +55% Local</span></span>
+      <span class="tick-item">FED WARSH ERA <span>3.50–3.75% · Core PCE 3.3%</span></span>
+      <span class="tick-item">WTI WATCH <span>$70 · Iran Deal · KC2 Zone</span></span>
+    </div>
+  </div>
+</section>
+
+</div></div>
+
+<div class="deck-controls">
+  <button class="nav-btn" id="prevBtn">‹</button>
+  <span class="progress" id="progressLabel">01 / 23</span>
+  <button class="nav-btn" id="nextBtn">›</button>
+</div>
+
+<script>
+/* ===== SLIDE PRESENTATION CONTROLLER ===== */
+class SlidePresentation{
+  constructor(){
+    this.slides=document.querySelectorAll('.slide');
+    this.total=this.slides.length;
+    this.currentSlide=0;
+    this.stage=document.getElementById('stage');
+    this.progressLabel=document.getElementById('progressLabel');
+    this.setupStageScale();
+    this.setupKeyboardNav();
+    this.setupTouchNav();
+    this.setupClickNav();
+    this.showSlide(0);
+  }
+  setupStageScale(){
+    const scale=()=>{
+      const f=Math.min(window.innerWidth/1920,window.innerHeight/1080);
+      const x=(window.innerWidth-1920*f)/2, y=(window.innerHeight-1080*f)/2;
+      this.stage.style.transform=`translate(${x}px,${y}px) scale(${f})`;
+    };
+    scale(); window.addEventListener('resize',scale);
+  }
+  setupKeyboardNav(){
+    document.addEventListener('keydown',(e)=>{
+      if(document.body.classList.contains('edit-mode') && e.target.getAttribute('contenteditable')) return;
+      if(['ArrowRight','ArrowDown',' ','PageDown'].includes(e.key)){e.preventDefault();this.next();}
+      else if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();this.prev();}
+      else if(e.key==='Home'){this.showSlide(0);}
+      else if(e.key==='End'){this.showSlide(this.total-1);}
+    });
+  }
+  setupTouchNav(){
+    let sx=0;
+    this.stage.addEventListener('touchstart',(e)=>{sx=e.touches[0].clientX;});
+    this.stage.addEventListener('touchend',(e)=>{
+      const dx=e.changedTouches[0].clientX-sx;
+      if(dx>60)this.prev(); else if(dx<-60)this.next();
+    });
+  }
+  setupClickNav(){
+    document.getElementById('prevBtn').addEventListener('click',()=>this.prev());
+    document.getElementById('nextBtn').addEventListener('click',()=>this.next());
+  }
+  next(){this.showSlide(this.currentSlide+1);}
+  prev(){this.showSlide(this.currentSlide-1);}
+  showSlide(i){
+    this.currentSlide=Math.max(0,Math.min(i,this.total-1));
+    this.slides.forEach((s,idx)=>{
+      s.classList.toggle('active',idx===this.currentSlide);
+      s.classList.toggle('visible',idx===this.currentSlide);
+    });
+    this.progressLabel.textContent=String(this.currentSlide+1).padStart(2,'0')+' / '+this.total;
+  }
+}
+const deck=new SlidePresentation();
+
+/* ===== INLINE EDIT MODE ===== */
+class Editor{
+  constructor(){
+    this.isActive=false;
+    this.toggleBtn=document.getElementById('editToggle');
+    this.hotzone=document.getElementById('editHotzone');
+    this.toast=document.getElementById('saveToast');
+    this.bindEvents();
+    this.restoreFromLocalStorage();
+  }
+  bindEvents(){
+    this.toggleBtn.addEventListener('click',()=>this.toggleEditMode());
+    this.hotzone.addEventListener('click',()=>this.toggleEditMode());
+    let hideTimeout=null;
+    this.hotzone.addEventListener('mouseenter',()=>{clearTimeout(hideTimeout);this.toggleBtn.classList.add('show');});
+    this.hotzone.addEventListener('mouseleave',()=>{hideTimeout=setTimeout(()=>{if(!this.isActive)this.toggleBtn.classList.remove('show');},400);});
+    this.toggleBtn.addEventListener('mouseenter',()=>clearTimeout(hideTimeout));
+    this.toggleBtn.addEventListener('mouseleave',()=>{hideTimeout=setTimeout(()=>{if(!this.isActive)this.toggleBtn.classList.remove('show');},400);});
+    document.addEventListener('keydown',(e)=>{
+      if((e.key==='e'||e.key==='E') && !e.target.getAttribute('contenteditable')) this.toggleEditMode();
+      if((e.ctrlKey||e.metaKey) && e.key==='s'){ e.preventDefault(); this.exportSnapshot(); }
+    });
+    document.querySelectorAll('.editable').forEach(el=>{
+      el.addEventListener('input',()=>this.saveToLocalStorage());
+    });
+  }
+  toggleEditMode(){
+    this.isActive=!this.isActive;
+    document.body.classList.toggle('edit-mode',this.isActive);
+    this.toggleBtn.classList.toggle('active',this.isActive);
+    document.querySelectorAll('.editable').forEach(el=>{
+      el.setAttribute('contenteditable',this.isActive?'true':'false');
+    });
+  }
+  saveToLocalStorage(){
+    const data={};
+    document.querySelectorAll('.editable').forEach((el,i)=>{data[i]=el.innerHTML;});
+    localStorage.setItem('moneyRotationDeckEdits',JSON.stringify(data));
+  }
+  restoreFromLocalStorage(){
+    const saved=localStorage.getItem('moneyRotationDeckEdits');
+    if(!saved)return;
+    try{
+      const data=JSON.parse(saved);
+      document.querySelectorAll('.editable').forEach((el,i)=>{ if(data[i]!==undefined) el.innerHTML=data[i]; });
+    }catch(e){}
+  }
+  exportSnapshot(){
+    const html='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+    const blob=new Blob([html],{type:'text/html'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download='money-rotation-mid-2026-edited.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    this.toast.classList.add('show');
+    setTimeout(()=>this.toast.classList.remove('show'),1800);
+  }
+}
+new Editor();
+</script>
+</body>
+</html>
